@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -11,7 +12,6 @@ concurrency:
 
 permissions:
   contents: write
-  pull-requests: write
   id-token: write
 
 jobs:
@@ -32,8 +32,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 26
-          registry-url: "https://registry.npmjs.org"
           cache: pnpm
+
+      - name: Show runtime versions
+        run: node -v && npm -v && pnpm -v
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -47,12 +49,29 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Create Release Pull Request or Publish to npm
-        uses: changesets/action@v1
-        with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: "chore(release): version packages"
-          commit: "chore(release): version packages"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Detect pending changesets
+        id: changesets
+        run: |
+          if [ -n "$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name 'README.md' -print -quit)" ]; then
+            echo "has_changesets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changesets=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Version packages and commit to main
+        if: steps.changesets.outputs.has_changesets == 'true'
+        run: |
+          pnpm version-packages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): version packages [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Build and publish to npm via OIDC
+        if: steps.changesets.outputs.has_changesets == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          pnpm release
+          git push origin --tags
