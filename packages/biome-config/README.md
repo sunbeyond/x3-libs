@@ -80,5 +80,8 @@ VS Code / Cursor 建议安装官方 **Biome** 扩展（`biomejs.biome`），并�
     "source.fixAll.biome": "explicit",
     "source.organizeImports.biome": "explicit"
   }
+  "[json]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  }
 }
 ```

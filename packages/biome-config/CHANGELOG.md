@@ -1,6 +1,6 @@
 # @x3-libs/biome-config
 
-## 1.0.0
+## 0.3.0
 
 ### Major Changes
 
