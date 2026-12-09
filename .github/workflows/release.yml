@@ -71,7 +71,6 @@ jobs:
           fi
 
       - name: Build and publish to npm via OIDC
-        if: steps.changesets.outputs.has_changesets == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           pnpm release
           git push origin --tags
