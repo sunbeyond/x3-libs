@@ -1,5 +1,11 @@
 # @x3-libs/biome-config
 
+## 0.4.0
+
+### Minor Changes
+
+- 5ee0ef2: fix version & updatge README.md
+
 ## 0.3.0
 
 ### Major Changes
