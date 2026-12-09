@@ -55,5 +55,4 @@ git push --follow-tags
 ## 三、常见问题排查
 
 - **`Resource not accessible by integration`（创建发版 PR 失败）**：检查仓库 **Settings -> Actions -> General -> Workflow permissions** 是否已勾选 `Allow GitHub Actions to create and approve pull requests`。
-- **`403 Forbidden` 或 `EOTP`（发布 npm 失败）**：确认 `NPM_TOKEN` 具备 `@x3-libs` 作用域的 `Read and write` 权限且支持非交互式 CI 发布（未受个人 2FA 拦截）。
 - **本地镜像源干扰**：仓库根目录 [.npmrc](.npmrc) 已强制锁定 `registry=https://registry.npmjs.org/`，请勿将其替换为第三方镜像源以免写入错误的 `pnpm-lock.yaml` tarball 地址。
