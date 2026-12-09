@@ -1,6 +1,6 @@
 {
   "name": "@x3-libs/biome-config",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shareable Biome v2 configuration presets for x3 TypeScript and NestJS microservices",
   "type": "module",
   "engines": {
