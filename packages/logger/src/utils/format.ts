@@ -1,73 +1,19 @@
-import util from 'node:util'
+import { safeSerialize } from '@x3-libs/utils/object'
 import stringWidth from 'string-width'
 import { format, type Logform, type Logger } from 'winston'
 import { DEFAULT_TIMESTAMP_FORMAT } from '../constants.js'
-import type { LogTableOptions, LogTableRow, LogTableRows, X3FileLogLevel, X3LogLevel } from '../interfaces.js'
+import type { FileLogLevel, LogLevel, LogTableOptions, LogTableRow, LogTableRows } from '../interfaces.js'
+
+export { safeSerialize }
 
 const LEVEL_SYMBOL = Symbol.for('level')
 const MIN_TABLE_DIVIDER_WIDTH = 32
 
 /**
- * Safely serializes arbitrary values into a compact single-line string.
- * Handles circular references, `BigInt`, `Error`, and `Symbol` without throwing.
- */
-export function safeSerialize(value: unknown): string {
-	if (typeof value === 'string') {
-		return value
-	}
-	if (value instanceof Error) {
-		return `${value.name}: ${value.message}`
-	}
-	if (
-		value === null ||
-		value === undefined ||
-		typeof value === 'number' ||
-		typeof value === 'boolean' ||
-		typeof value === 'bigint' ||
-		typeof value === 'symbol'
-	) {
-		return String(value)
-	}
-
-	const seen = new WeakSet<object>()
-	try {
-		const serialized = JSON.stringify(value, (_key: string, val: unknown): unknown => {
-			if (typeof val === 'bigint') {
-				return val.toString()
-			}
-			if (val instanceof Error) {
-				return {
-					name: val.name,
-					message: val.message,
-					...(val.stack !== undefined ? { stack: val.stack } : {}),
-				}
-			}
-			if (typeof val === 'symbol') {
-				return val.toString()
-			}
-			if (typeof val === 'object' && val !== null) {
-				if (seen.has(val)) {
-					return '[Circular]'
-				}
-				seen.add(val)
-			}
-			return val
-		})
-		if (serialized !== undefined) {
-			return serialized
-		}
-	} catch {
-		// Fallback to util.inspect below for non-JSON-serializable objects (e.g. throwing getters).
-	}
-
-	return util.inspect(value, { depth: 4, breakLength: Infinity, compact: true })
-}
-
-/**
  * Filters Winston log entries strictly to a single target level.
  * Reads `Symbol.for('level')` first so colorization on other transports never interferes.
  */
-export function levelOnly(targetLevel: X3LogLevel): Logform.Format {
+export function levelOnly(targetLevel: LogLevel): Logform.Format {
 	return format((info: Logform.TransformableInfo): Logform.TransformableInfo | false => {
 		const indexed = info as Record<string | symbol, unknown>
 		const rawLevel = indexed[LEVEL_SYMBOL] ?? info.level
@@ -110,7 +56,7 @@ export function createConsoleFormat(): Logform.Format {
 /**
  * Creates a strict single-level file format with zero ANSI escape sequences.
  */
-export function createFileFormat(targetLevel: X3FileLogLevel): Logform.Format {
+export function createFileFormat(targetLevel: FileLogLevel): Logform.Format {
 	return format.combine(
 		levelOnly(targetLevel),
 		format.timestamp({ format: DEFAULT_TIMESTAMP_FORMAT }),

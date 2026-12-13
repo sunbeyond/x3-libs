@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createX3Logger } from '../src/winston.factory.js'
+import { createLogger } from '../src/winston.factory.js'
 
 const tempDirs: string[] = []
 
@@ -21,10 +21,10 @@ afterEach(() => {
 	}
 })
 
-describe('createX3Logger', () => {
+describe('createLogger', () => {
 	it('writes strictly one level per log file with zero ANSI escape sequences', async () => {
 		const logsDir = makeTempDir()
-		const handle = createX3Logger({
+		const handle = createLogger({
 			logsDir,
 			enableConsole: false,
 			enableFile: true,
@@ -85,7 +85,7 @@ describe('createX3Logger', () => {
 	})
 
 	it('sets silent mode and skips file creation when enableConsole and enableFile are false', async () => {
-		const handle = createX3Logger({
+		const handle = createLogger({
 			enableConsole: false,
 			enableFile: false,
 		})

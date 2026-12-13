@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-	entry: ['src/index.ts'],
+	entry: ['src/base.ts', 'src/nestjs.ts'],
 	format: ['esm'],
 	dts: true,
 	sourcemap: true,

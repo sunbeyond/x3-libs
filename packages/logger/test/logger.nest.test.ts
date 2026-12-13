@@ -5,13 +5,7 @@ import path from 'node:path'
 import { Injectable, Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-	X3_LOGGER_HANDLE,
-	type X3LoggerHandle,
-	X3LoggerModule,
-	type X3LoggerOptions,
-	X3LoggerService,
-} from '../src/index.js'
+import { AppLogger, LOGGER_HANDLE, type LoggerHandle, LoggerModule, type LoggerOptions } from '../src/nestjs.js'
 
 const tempDirs: string[] = []
 
@@ -50,12 +44,12 @@ class MockConfigService {
 })
 class MockConfigModule {}
 
-describe('X3LoggerModule & X3LoggerService', () => {
+describe('LoggerModule & AppLogger', () => {
 	it('supports forRoot, NestJS LoggerService overloads, fatal(), and shutdown flush', async () => {
 		const logsDir = makeTempDir()
 		const moduleRef = await Test.createTestingModule({
 			imports: [
-				X3LoggerModule.forRoot({
+				LoggerModule.forRoot({
 					logsDir,
 					enableConsole: false,
 					enableFile: true,
@@ -64,8 +58,8 @@ describe('X3LoggerModule & X3LoggerService', () => {
 			],
 		}).compile()
 
-		const logger = moduleRef.get(X3LoggerService)
-		const handle = moduleRef.get<X3LoggerHandle>(X3_LOGGER_HANDLE)
+		const logger = moduleRef.get(AppLogger)
+		const handle = moduleRef.get<LoggerHandle>(LOGGER_HANDLE)
 		moduleRef.useLogger(logger)
 		moduleRef.enableShutdownHooks()
 		await moduleRef.init()
@@ -117,10 +111,10 @@ describe('X3LoggerModule & X3LoggerService', () => {
 	it('supports forRootAsync with strongly typed ConfigService factory', async () => {
 		const moduleRef = await Test.createTestingModule({
 			imports: [
-				X3LoggerModule.forRootAsync({
+				LoggerModule.forRootAsync({
 					imports: [MockConfigModule],
 					inject: [MockConfigService],
-					useFactory: (config: MockConfigService): X3LoggerOptions => ({
+					useFactory: (config: MockConfigService): LoggerOptions => ({
 						logsDir: config.getLogsDir(),
 						enableConsole: false,
 						enableFile: true,
@@ -129,7 +123,7 @@ describe('X3LoggerModule & X3LoggerService', () => {
 			],
 		}).compile()
 
-		const logger = moduleRef.get(X3LoggerService)
+		const logger = moduleRef.get(AppLogger)
 		const config = moduleRef.get(MockConfigService)
 
 		expect(logger.logsDir).toBe(path.resolve(config.getLogsDir()))

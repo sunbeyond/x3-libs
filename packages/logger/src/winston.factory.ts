@@ -10,23 +10,23 @@ import {
 	VALID_LOG_LEVELS,
 } from './constants.js'
 import type {
+	FileLogLevel,
+	LoggerHandle,
+	LoggerOptions,
+	LogLevel,
 	LogTableOptions,
 	LogTableRows,
-	X3FileLogLevel,
-	X3LoggerHandle,
-	X3LoggerOptions,
-	X3LogLevel,
 } from './interfaces.js'
 import { createConsoleFormat, createFileFormat, logTable } from './utils/format.js'
 import { resolveLogsDir } from './utils/path.js'
 
-function resolveLogLevel(explicitLevel: X3LogLevel | undefined): X3LogLevel {
+function resolveLogLevel(explicitLevel: LogLevel | undefined): LogLevel {
 	if (explicitLevel !== undefined) {
 		return explicitLevel
 	}
 	const envLevel = process.env.LOG_LEVEL?.trim()
-	if (envLevel !== undefined && VALID_LOG_LEVELS.has(envLevel as X3LogLevel)) {
-		return envLevel as X3LogLevel
+	if (envLevel !== undefined && VALID_LOG_LEVELS.has(envLevel as LogLevel)) {
+		return envLevel as LogLevel
 	}
 	return DEFAULT_LOG_LEVEL
 }
@@ -76,7 +76,7 @@ function waitForTransportFlush(transport: winston.transport): Promise<void> {
  * Safely flushes and closes a Winston logger and all underlying file streams,
  * guarding against hung transports with a timeout.
  */
-export function closeX3Logger(logger: Logger, timeoutMs: number = DEFAULT_SHUTDOWN_TIMEOUT_MS): Promise<void> {
+export function closeLogger(logger: Logger, timeoutMs: number = DEFAULT_SHUTDOWN_TIMEOUT_MS): Promise<void> {
 	if (logger.silent || logger.writableEnded || logger.destroyed) {
 		return Promise.resolve()
 	}
@@ -126,7 +126,7 @@ export function closeX3Logger(logger: Logger, timeoutMs: number = DEFAULT_SHUTDO
  * Factory function creating an isolated Winston logger instance with zero top-level side effects.
  * Creates the target log directory only when `enableFile` is enabled.
  */
-export function createX3Logger(options: X3LoggerOptions = {}): X3LoggerHandle {
+export function createLogger(options: LoggerOptions = {}): LoggerHandle {
 	const level = resolveLogLevel(options.level)
 	const enableConsole = options.enableConsole ?? process.env.NODE_ENV !== 'production'
 	const enableFile = options.enableFile ?? true
@@ -152,9 +152,7 @@ export function createX3Logger(options: X3LoggerOptions = {}): X3LoggerHandle {
 		logsDir = resolved.logsDir
 		fs.mkdirSync(logsDir, { recursive: true })
 
-		const fileLevels: X3FileLogLevel[] = enableDebugFile
-			? ['info', 'warn', 'error', 'debug']
-			: ['info', 'warn', 'error']
+		const fileLevels: FileLogLevel[] = enableDebugFile ? ['info', 'warn', 'error', 'debug'] : ['info', 'warn', 'error']
 
 		for (const fileLevel of fileLevels) {
 			const override = options.fileOptions?.[fileLevel]
@@ -190,7 +188,7 @@ export function createX3Logger(options: X3LoggerOptions = {}): X3LoggerHandle {
 			logTable(logger, rows, tableOptions)
 		},
 		close: (timeoutMs?: number): Promise<void> => {
-			closePromise ??= closeX3Logger(logger, timeoutMs ?? defaultShutdownTimeoutMs)
+			closePromise ??= closeLogger(logger, timeoutMs ?? defaultShutdownTimeoutMs)
 			return closePromise
 		},
 	}

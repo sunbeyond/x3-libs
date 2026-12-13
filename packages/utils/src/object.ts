@@ -1,3 +1,5 @@
+import util from 'node:util'
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /**
@@ -101,4 +103,60 @@ export function deepFreeze<T>(value: T): DeepReadonly<T> {
 	}
 
 	return value as DeepReadonly<T>
+}
+
+/**
+ * Safely serializes arbitrary values into a compact single-line string.
+ * Handles circular references, `BigInt`, `Error`, and `Symbol` without throwing.
+ */
+export function safeSerialize(value: unknown): string {
+	if (typeof value === 'string') {
+		return value
+	}
+	if (value instanceof Error) {
+		return `${value.name}: ${value.message}`
+	}
+	if (
+		value === null ||
+		value === undefined ||
+		typeof value === 'number' ||
+		typeof value === 'boolean' ||
+		typeof value === 'bigint' ||
+		typeof value === 'symbol'
+	) {
+		return String(value)
+	}
+
+	const seen = new WeakSet<object>()
+	try {
+		const serialized = JSON.stringify(value, (_key: string, val: unknown): unknown => {
+			if (typeof val === 'bigint') {
+				return val.toString()
+			}
+			if (val instanceof Error) {
+				return {
+					name: val.name,
+					message: val.message,
+					...(val.stack !== undefined ? { stack: val.stack } : {}),
+				}
+			}
+			if (typeof val === 'symbol') {
+				return val.toString()
+			}
+			if (typeof val === 'object' && val !== null) {
+				if (seen.has(val)) {
+					return '[Circular]'
+				}
+				seen.add(val)
+			}
+			return val
+		})
+		if (serialized !== undefined) {
+			return serialized
+		}
+	} catch {
+		// Fallback to util.inspect below for non-JSON-serializable objects (e.g. throwing getters).
+	}
+
+	return util.inspect(value, { depth: 4, breakLength: Infinity, compact: true })
 }

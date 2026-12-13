@@ -37,28 +37,62 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build
+        run: pnpm build
+
       - name: Lint and Format Check
         run: pnpm check
 
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build
-        run: pnpm build
-
       - name: Test
         run: pnpm test
 
-      - name: Smoke test built ESM output
+      - name: Smoke test utils and config-loader built ESM output
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            import os from "node:os";
+            import path from "node:path";
+            import { deepMerge, safeSerialize } from "./packages/utils/dist/object.js";
+            import { redactConfig } from "./packages/utils/dist/security.js";
+            import { BaseConfigService, DEFAULT_BASE_CONFIG, REDACTED_VALUE } from "./packages/config-loader/dist/index.js";
+
+            assert.deepEqual(deepMerge({ a: [1, 2], x: 1 }, { a: [3] }), { a: [3], x: 1 });
+            assert.equal(safeSerialize(new Error("boom")), "Error: boom");
+            assert.equal(redactConfig({ password: "secret" }).password, REDACTED_VALUE);
+
+            const dts = fs.readFileSync("./packages/config-loader/dist/index.d.ts", "utf8");
+            assert.equal(dts.includes("from \x27zod\x27") || dts.includes("from \"zod\""), false);
+
+            const prevCwd = process.cwd();
+            const tmpDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "x3-config-ci-"));
+            try {
+              fs.writeFileSync(path.join(tmpDir, "pnpm-workspace.yaml"), "packages:\n  - \"apps/*\"\n");
+              fs.mkdirSync(path.join(tmpDir, "config"), { recursive: true });
+              fs.writeFileSync(path.join(tmpDir, "config", "development.yaml"), "app:\n  name: ci-cfg\n");
+              process.chdir(tmpDir);
+              const config = new BaseConfigService();
+              assert.equal(config.app.name, "ci-cfg");
+              assert.equal(config.redis.host, DEFAULT_BASE_CONFIG.redis.host);
+            } finally {
+              process.chdir(prevCwd);
+              fs.rmSync(tmpDir, { recursive: true, force: true });
+            }
+          '
+
+      - name: Smoke test logger built ESM output
         run: |
           node --input-type=module -e '
             import fs from "node:fs";
             import os from "node:os";
             import path from "node:path";
-            import { createX3Logger } from "./packages/logger/dist/index.js";
+            import { createLogger } from "./packages/logger/dist/base.js";
 
             const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "x3-logger-ci-"));
-            const handle = createX3Logger({
+            const handle = createLogger({
               logsDir: tmpDir,
               enableConsole: false,
               enableFile: true,
@@ -85,4 +119,55 @@ jobs:
               }
             }
             fs.rmSync(tmpDir, { recursive: true, force: true });
+          '
+
+      - name: Smoke test launcher built ESM output
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            import { createLogger } from "./packages/logger/dist/base.js";
+            import { AppLogger, LoggerModule } from "./packages/logger/dist/nestjs.js";
+            import { BaseConfigService } from "./packages/config-loader/dist/index.js";
+            import { launchApp } from "./packages/launcher/dist/index.js";
+
+            const baseJs = fs.readFileSync("./packages/logger/dist/base.js", "utf8");
+            const baseDts = fs.readFileSync("./packages/logger/dist/base.d.ts", "utf8");
+            assert.equal(baseJs.includes("@nestjs/common"), false);
+            assert.equal(baseDts.includes("@nestjs/common"), false);
+            assert.equal(typeof createLogger, "function");
+            assert.equal(typeof LoggerModule, "function");
+            assert.equal(typeof AppLogger, "function");
+
+            const config = new BaseConfigService();
+            assert.equal(config.app.name, "app");
+
+            const events = [];
+            let exitCode;
+            const launcher = await launchApp({
+              config,
+              logger: {
+                info: (msg) => events.push(`info:${msg}`),
+                error: (msg) => events.push(`error:${msg}`),
+                close: () => events.push("close"),
+              },
+              exit: (code) => {
+                exitCode = code;
+              },
+              initModules: [
+                () => () => {
+                  events.push("cleanup");
+                },
+              ],
+            });
+            await launcher.shutdown("CI", 0);
+
+            assert.equal(exitCode, 0);
+            assert.deepEqual(events, [
+              "info:app:development:start",
+              "info:app:development:ready",
+              "info:app:development:shutdown (CI)",
+              "cleanup",
+              "close",
+            ]);
           '

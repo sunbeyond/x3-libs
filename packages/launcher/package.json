@@ -1,0 +1,51 @@
+{
+  "name": "@x3-libs/launcher",
+  "version": "0.1.0",
+  "description": "Unified bootstrap and process lifecycle orchestrator for headless NestJS and pure Node.js microservices",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sunbeyond/x3-libs.git",
+    "directory": "packages/launcher"
+  },
+  "keywords": [
+    "x3",
+    "launcher",
+    "bootstrap",
+    "lifecycle",
+    "nestjs",
+    "esm"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@x3-libs/logger": "workspace:^"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  }
+}

@@ -1,9 +1,9 @@
 import { Inject, Injectable, type LoggerService, type OnApplicationShutdown, Optional } from '@nestjs/common'
 import type { Logger } from 'winston'
-import { X3_LOGGER_OPTIONS } from './constants.js'
-import type { LogTableOptions, LogTableRows, X3LoggerHandle, X3LoggerOptions, X3LogLevel } from './interfaces.js'
+import { LOGGER_OPTIONS } from './constants.js'
+import type { LoggerHandle, LoggerOptions, LogLevel, LogTableOptions, LogTableRows } from './interfaces.js'
 import { safeSerialize } from './utils/format.js'
-import { createX3Logger } from './winston.factory.js'
+import { createLogger } from './winston.factory.js'
 
 interface ParsedStandardPayload {
 	message: string
@@ -138,11 +138,11 @@ function parseErrorArgs(message: unknown, optionalParams: ReadonlyArray<unknown>
 }
 
 @Injectable()
-export class X3LoggerService implements LoggerService, OnApplicationShutdown {
-	readonly handle: X3LoggerHandle
+export class AppLogger implements LoggerService, OnApplicationShutdown {
+	readonly handle: LoggerHandle
 
-	constructor(@Optional() @Inject(X3_LOGGER_OPTIONS) options?: X3LoggerOptions) {
-		this.handle = createX3Logger(options)
+	constructor(@Optional() @Inject(LOGGER_OPTIONS) options?: LoggerOptions) {
+		this.handle = createLogger(options)
 	}
 
 	get winston(): Logger {
@@ -196,7 +196,7 @@ export class X3LoggerService implements LoggerService, OnApplicationShutdown {
 		await this.handle.close()
 	}
 
-	private writeStandard(level: X3LogLevel, message: unknown, optionalParams: ReadonlyArray<unknown>): void {
+	private writeStandard(level: LogLevel, message: unknown, optionalParams: ReadonlyArray<unknown>): void {
 		if (!this.handle.logger.isLevelEnabled(level)) {
 			return
 		}
@@ -204,7 +204,7 @@ export class X3LoggerService implements LoggerService, OnApplicationShutdown {
 		this.emit(level, payload)
 	}
 
-	private emit(level: X3LogLevel, payload: ParsedStandardPayload): void {
+	private emit(level: LogLevel, payload: ParsedStandardPayload): void {
 		const meta: Record<string, string> = {}
 		if (payload.context !== undefined) {
 			meta.context = payload.context

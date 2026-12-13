@@ -1,19 +1,27 @@
 {
   "name": "@x3-libs/logger",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "High-performance pure-ESM Winston logger and NestJS integration for x3 microservices",
   "type": "module",
   "sideEffects": false,
   "engines": {
     "node": ">=22.12.0"
   },
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/base.js",
+  "module": "./dist/base.js",
+  "types": "./dist/base.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/base.d.ts",
+      "import": "./dist/base.js"
+    },
+    "./base": {
+      "types": "./dist/base.d.ts",
+      "import": "./dist/base.js"
+    },
+    "./nestjs": {
+      "types": "./dist/nestjs.d.ts",
+      "import": "./dist/nestjs.js"
     }
   },
   "files": [
@@ -43,12 +51,18 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@x3-libs/utils": "workspace:^",
     "string-width": "^7.2.0",
     "winston": "^3.17.0",
     "winston-daily-rotate-file": "^5.0.0"
   },
   "peerDependencies": {
     "@nestjs/common": ">=10.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/common": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@nestjs/common": "^11.0.0",

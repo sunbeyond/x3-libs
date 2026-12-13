@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deepClone, deepFreeze, deepMerge, isPlainObject } from '../src/object.js'
+import { deepClone, deepFreeze, deepMerge, isPlainObject, safeSerialize } from '../src/object.js'
 
 describe('object utilities', () => {
 	it('distinguishes plain objects from arrays, null, and class instances', () => {
@@ -70,5 +70,30 @@ describe('object utilities', () => {
 		expect(Object.isFrozen(frozen.app)).toBe(true)
 		expect(Object.isFrozen(frozen.list)).toBe(true)
 		expect(Object.isFrozen(frozen.list[0])).toBe(true)
+	})
+
+	it('safely serializes primitives, BigInt, Symbol, Error, circular objects, and throwing getters', () => {
+		expect(safeSerialize('hello')).toBe('hello')
+		expect(safeSerialize(42)).toBe('42')
+		expect(safeSerialize(null)).toBe('null')
+		expect(safeSerialize(undefined)).toBe('undefined')
+		expect(safeSerialize(123n)).toBe('123')
+		expect(safeSerialize(Symbol('tag'))).toBe('Symbol(tag)')
+		expect(safeSerialize(new Error('boom'))).toBe('Error: boom')
+
+		const circular: Record<string, unknown> = { a: 1, big: 99n, sym: Symbol('s') }
+		circular.self = circular
+		const serializedCircular = safeSerialize(circular)
+		expect(serializedCircular).toContain('"a":1')
+		expect(serializedCircular).toContain('"big":"99"')
+		expect(serializedCircular).toContain('"self":"[Circular]"')
+
+		const throwingGetter = {
+			get bad(): string {
+				throw new Error('getter failed')
+			},
+		}
+		expect(() => safeSerialize(throwingGetter)).not.toThrow()
+		expect(safeSerialize(throwingGetter)).toContain('bad')
 	})
 })
