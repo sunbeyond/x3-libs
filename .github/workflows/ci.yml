@@ -57,8 +57,8 @@ jobs:
             import os from "node:os";
             import path from "node:path";
             import { deepMerge, safeSerialize } from "./packages/utils/dist/object.js";
-            import { redactConfig } from "./packages/utils/dist/security.js";
-            import { BaseConfigService, DEFAULT_BASE_CONFIG, REDACTED_VALUE } from "./packages/config-loader/dist/index.js";
+            import { redactConfig, REDACTED_VALUE } from "./packages/utils/dist/security.js";
+            import { BaseConfigService, DEFAULT_BASE_CONFIG } from "./packages/config-loader/dist/index.js";
 
             assert.deepEqual(deepMerge({ a: [1, 2], x: 1 }, { a: [3] }), { a: [3], x: 1 });
             assert.equal(safeSerialize(new Error("boom")), "Error: boom");

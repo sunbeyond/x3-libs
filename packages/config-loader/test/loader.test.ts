@@ -1,14 +1,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { REDACTED_VALUE } from '@x3-libs/utils/security'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-	BaseConfigService,
-	ConfigLoadError,
-	ConfigValidationError,
-	DEFAULT_BASE_CONFIG,
-	REDACTED_VALUE,
-} from '../src/index.js'
+import { BaseConfigService, ConfigLoadError, ConfigValidationError, DEFAULT_BASE_CONFIG } from '../src/index.js'
 import { loadBaseConfigInternal } from '../src/loader.js'
 
 const tempDirs: string[] = []
@@ -89,16 +84,14 @@ describe('5-layer loadBaseConfigInternal & BaseConfigService', () => {
 		expect(loaded.data.kafka.producer.topic).toBe('order.events')
 		expect(loaded.data.kafka.consumer).toEqual(DEFAULT_BASE_CONFIG.kafka.consumer)
 		expect(Object.isFrozen(loaded.data)).toBe(true)
-		expect(Object.isFrozen(loaded.meta)).toBe(true)
-		expect(loaded.meta).toEqual({
-			env: 'staging',
-			loadedFiles: [
-				path.join(workspace, 'config', 'staging.yaml'),
-				path.join(workspace, 'config', 'local.yaml'),
-				path.join(serviceDir, 'config', 'staging.yaml'),
-				path.join(serviceDir, 'config', 'local.yaml'),
-			],
-		})
+		expect(Object.isFrozen(loaded.loadedFiles)).toBe(true)
+		expect(loaded.env).toBe('staging')
+		expect(loaded.loadedFiles).toEqual([
+			path.join(workspace, 'config', 'staging.yaml'),
+			path.join(workspace, 'config', 'local.yaml'),
+			path.join(serviceDir, 'config', 'staging.yaml'),
+			path.join(serviceDir, 'config', 'local.yaml'),
+		])
 	})
 
 	it('loads via zero-arg BaseConfigService using cwd and process.env', () => {
@@ -115,7 +108,7 @@ describe('5-layer loadBaseConfigInternal & BaseConfigService', () => {
 		expect(config.env).toBe('production')
 		expect(config.app.name).toBe('worker-prod')
 		expect(config.app.port).toBe(5000)
-		expect(config.meta.loadedFiles).toEqual([
+		expect(config.loadedFiles).toEqual([
 			path.join(workspace, 'config', 'production.yaml'),
 			path.join(serviceDir, 'config', 'production.yaml'),
 		])
@@ -139,7 +132,7 @@ describe('5-layer loadBaseConfigInternal & BaseConfigService', () => {
 			rootDir: workspace,
 			env: { NODE_ENV: 'local' },
 		})
-		expect(localOnly.meta.loadedFiles).toEqual([path.join(workspace, 'config', 'local.yaml')])
+		expect(localOnly.loadedFiles).toEqual([path.join(workspace, 'config', 'local.yaml')])
 	})
 
 	it('has zero implicit global cache across independent instances', () => {

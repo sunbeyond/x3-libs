@@ -2,11 +2,10 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { REDACTED_VALUE } from '@x3-libs/utils/security'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BaseConfigService, DEFAULT_BASE_CONFIG, REDACTED_VALUE } from '../src/index.js'
-import { BaseConfigSchema } from '../src/schemas/base.js'
-import { coerceBoolean, coerceInt, coerceNumber, portSchema } from '../src/schemas/coerce.js'
-import { KafkaConfigSchema } from '../src/schemas/kafka.js'
+import { BaseConfigService, DEFAULT_BASE_CONFIG } from '../src/index.js'
+import { BaseConfigSchema, coerceBoolean, coerceInt, KafkaProducerConfigSchema, portSchema } from '../src/schema.js'
 
 const tempDirs: string[] = []
 const originalCwd = process.cwd()
@@ -30,16 +29,14 @@ afterEach(() => {
 
 describe('internal coerce helpers & Kafka schema', () => {
 	it('parses valid numeric/boolean strings and rejects empty or ambiguous inputs', () => {
-		expect(coerceNumber().parse(' 3.14 ')).toBe(3.14)
 		expect(coerceInt().parse('-1')).toBe(-1)
 		expect(portSchema().parse('6379')).toBe(6379)
 		expect(coerceBoolean().parse('TRUE')).toBe(true)
 		expect(coerceBoolean().parse('0')).toBe(false)
 
-		expect(coerceNumber().safeParse('').success).toBe(false)
-		expect(coerceNumber().safeParse('   ').success).toBe(false)
-		expect(coerceNumber().safeParse(false).success).toBe(false)
-		expect(coerceNumber().safeParse('Infinity').success).toBe(false)
+		expect(coerceInt().safeParse('').success).toBe(false)
+		expect(coerceInt().safeParse('   ').success).toBe(false)
+		expect(coerceInt().safeParse(false).success).toBe(false)
 		expect(coerceInt().safeParse('12.5').success).toBe(false)
 		expect(portSchema().safeParse('0').success).toBe(false)
 		expect(portSchema().safeParse('70000').success).toBe(false)
@@ -48,26 +45,26 @@ describe('internal coerce helpers & Kafka schema', () => {
 
 	it('supports Kafka acks -1, 0, 1, sasl/ssl, and env string coercion', () => {
 		for (const acks of [-1, 0, 1, '-1', '0', '1']) {
-			const parsed = KafkaConfigSchema.parse({
-				producer: {
-					brokers: ['b1:9092'],
-					topic: 'events',
-					acks,
-					ssl: 'true',
-					sasl: {
-						mechanism: 'plain',
-						username: 'u',
-						password: 'p',
-					},
+			const parsed = KafkaProducerConfigSchema.parse({
+				brokers: ['b1:9092'],
+				topic: 'events',
+				acks,
+				ssl: 'true',
+				sasl: {
+					mechanism: 'plain',
+					username: 'u',
+					password: 'p',
 				},
 			})
-			expect(parsed.producer?.acks).toBe(Number(acks))
-			expect(parsed.producer?.ssl).toBe(true)
+			expect(parsed.acks).toBe(Number(acks))
+			expect(parsed.ssl).toBe(true)
 		}
 
 		expect(
-			KafkaConfigSchema.safeParse({
-				producer: { brokers: ['b1:9092'], topic: 'events', acks: 2 },
+			KafkaProducerConfigSchema.safeParse({
+				brokers: ['b1:9092'],
+				topic: 'events',
+				acks: 2,
 			}).success,
 		).toBe(false)
 	})
@@ -90,6 +87,7 @@ describe('zero-arg BaseConfigService & DEFAULT_BASE_CONFIG', () => {
 		const config = new BaseConfigService()
 
 		expect(config.env).toBe('development')
+		expect(config.loadedFiles).toEqual([])
 		expect(config.app).toEqual(DEFAULT_BASE_CONFIG.app)
 		expect(config.logger).toEqual(DEFAULT_BASE_CONFIG.logger)
 		expect(config.redis).toEqual(DEFAULT_BASE_CONFIG.redis)
@@ -97,7 +95,6 @@ describe('zero-arg BaseConfigService & DEFAULT_BASE_CONFIG', () => {
 		expect(config.postgres).toEqual(DEFAULT_BASE_CONFIG.postgres)
 		expect(config.kafka.producer).toEqual(DEFAULT_BASE_CONFIG.kafka.producer)
 		expect(config.kafka.consumer).toEqual(DEFAULT_BASE_CONFIG.kafka.consumer)
-		expect(config.meta).toEqual({ env: 'development', loadedFiles: [] })
 	})
 
 	it('supports zero-arg subclassing with domain getters, env interpolation, destructuring, and toRedacted()', () => {

@@ -10,9 +10,7 @@ pnpm add @x3-libs/launcher
 
 ## 快速上手
 
-### 1. 纯 Node.js 服务（直传 `config`）
-
-传入 `@x3-libs/config-loader` 的 `config` 实例即可自动匹配 `config.app`、`config.env` 与 `config.logger` 并管理日志刷盘：
+### 1. 纯 Node.js（直传 `config`）
 
 ```ts
 import { launchApp } from '@x3-libs/launcher'
@@ -20,25 +18,17 @@ import { config } from './config.js'
 
 await launchApp({
 	config,
-	onError: async (err, ctx) => {
-		ctx.logger.error(`${ctx.prefix}:alert ${err.message}`)
-	},
 	initModules: [
-		async () => {
-			const producer = await createKafkaProducer(config.kafka.producer)
-			return () => producer.disconnect()
-		},
 		async (ctx) => {
-			const consumer = await createKafkaConsumer(config.kafka.consumer)
-			await consumer.start()
-			ctx.logger.info(`${ctx.prefix}:consumer running`)
-			return () => consumer.stop()
+			const producer = await createKafkaProducer(config.kafka.producer)
+			ctx.logger.info(`${ctx.prefix}:producer ready`)
+			return () => producer.disconnect()
 		},
 	],
 })
 ```
 
-### 2. NestJS 微服务（复用容器内 `AppLogger`）
+### 2. NestJS（复用容器内 `AppLogger`）
 
 ```ts
 await launchApp({
@@ -58,16 +48,16 @@ await launchApp({
 
 ## 规则与配置
 
-- **禁止重复监听信号**：使用 `launchApp` 时请勿在 NestJS 中再调用 `app.enableShutdownHooks()`，统一通过 `ctx.registerShutdownHook(() => app.close())` 按 LIFO 逆序关闭。
-- **版本号推导优先级**：`app.version` > `APP_VERSION` > `npm_package_version` > `cwd/package.json`。
+- **禁止重复监听信号**：使用 `launchApp` 时勿调用 `app.enableShutdownHooks()`，统一通过 `ctx.registerShutdownHook(() => app.close())` 按 LIFO 逆序停机。
+- **版本号推导**：`app.version` > `APP_VERSION` > `npm_package_version` > `cwd/package.json`。
 
 | 配置项 | 默认值 | 说明 |
 | :--- | :--- | :--- |
-| `config` / `app` | 二选一必填 | 传 `config` 时自动提取 `app`、`env` 与 `logger`；显式 `app` / `loggerOptions` 优先 |
-| `initModules` | 必填 | 串行初始化函数列表；返回函数自动注册为停机清理钩子 |
+| `config` / `app` | 二选一必填 | 传 `config` 自动提取 `app`、`env`、`logger`；显式 `app` / `loggerOptions` 优先 |
+| `initModules` | 必填 | 串行初始化函数列表；返回函数自动注册为 LIFO 清理钩子 |
 | `logger` / `loggerOptions` | 自动创建 `@x3-libs/logger/base` | 支持 `'console'`、`LoggerHandle`、NestJS `AppLogger` 或自定义 `LauncherLogger` |
-| `onShutdown` / `onError` | - | 额外停机钩子（最早压栈） / 致命异常告警回调 |
-| `enableGracefulShutdown` / `shutdownTimeoutMs` | `true` / `10_000` | 是否监听 `SIGINT`/`SIGTERM` 及停机超时强退毫秒数 |
+| `onShutdown` / `onError` | - | 额外停机钩子（最早压栈） / 致命异常回调 |
+| `enableGracefulShutdown` / `shutdownTimeoutMs` | `true` / `10_000` | 是否监听 `SIGINT`/`SIGTERM` 及停机强退超时（ms） |
 
 ## API 速查
 

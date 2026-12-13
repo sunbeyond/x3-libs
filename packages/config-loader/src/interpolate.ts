@@ -1,5 +1,5 @@
 import { isPlainObject } from '@x3-libs/utils/object'
-import { ConfigLoadError } from '../errors.js'
+import { ConfigLoadError } from './errors.js'
 
 const VAR_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
 

@@ -1,15 +1,7 @@
 import type { DeepReadonly } from '@x3-libs/utils/object'
 import { redactConfig } from '@x3-libs/utils/security'
 import { loadBaseConfigInternal } from './loader.js'
-import type {
-	BaseAppConfig,
-	BaseConfig,
-	BaseRedisConfig,
-	ConfigMeta,
-	FullKafkaConfig,
-	LoggerConfig,
-	PostgresConfig,
-} from './types.js'
+import type { AppConfig, BaseConfig, KafkaConfig, LoggerConfig, PostgresConfig, RedisConfig } from './types.js'
 
 /**
  * Single canonical configuration service for x3 microservices.
@@ -21,13 +13,13 @@ import type {
  */
 export class BaseConfigService {
 	readonly env: string
-	readonly app: DeepReadonly<BaseAppConfig>
+	readonly loadedFiles: readonly string[]
+	readonly app: DeepReadonly<AppConfig>
 	readonly logger: DeepReadonly<LoggerConfig>
-	readonly redis: DeepReadonly<BaseRedisConfig>
-	readonly redisReplica: DeepReadonly<BaseRedisConfig>
+	readonly redis: DeepReadonly<RedisConfig>
+	readonly redisReplica: DeepReadonly<RedisConfig>
 	readonly postgres: DeepReadonly<PostgresConfig>
-	readonly kafka: DeepReadonly<FullKafkaConfig>
-	readonly meta: Readonly<ConfigMeta>
+	readonly kafka: DeepReadonly<KafkaConfig>
 
 	private readonly rawData: DeepReadonly<BaseConfig>
 
@@ -35,8 +27,8 @@ export class BaseConfigService {
 		const loaded = loadBaseConfigInternal()
 
 		this.rawData = loaded.data
-		this.meta = loaded.meta
-		this.env = loaded.meta.env
+		this.env = loaded.env
+		this.loadedFiles = loaded.loadedFiles
 
 		this.app = loaded.data.app
 		this.logger = loaded.data.logger

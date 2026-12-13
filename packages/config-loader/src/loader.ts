@@ -1,14 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { type DeepReadonly, deepFreeze, deepMerge, isPlainObject } from '@x3-libs/utils/object'
-import { findWorkspaceRoot, resolveEnvName, resolveServiceDir } from '@x3-libs/utils/path'
+import { findWorkspaceRoot, pathExists, resolveEnvName, resolveServiceDir } from '@x3-libs/utils/path'
 import { redactConfig } from '@x3-libs/utils/security'
 import yaml from 'yaml'
+import { DEFAULT_BASE_CONFIG } from './defaults.js'
 import { ConfigLoadError, ConfigValidationError, type ConfigValidationIssue } from './errors.js'
-import { BaseConfigSchema, DEFAULT_BASE_CONFIG } from './schemas/base.js'
-import type { BaseConfig, ConfigMeta } from './types.js'
-import { interpolateEnv } from './utils/interpolate.js'
-import { resolveYamlFile } from './utils/yaml-file.js'
+import { interpolateEnv } from './interpolate.js'
+import { BaseConfigSchema } from './schema.js'
+import type { BaseConfig } from './types.js'
 
 const CONFIG_DIR_NAME = 'config'
 
@@ -19,7 +19,31 @@ export interface InternalLoadOptions {
 
 export interface InternalLoadedBaseConfig {
 	readonly data: DeepReadonly<BaseConfig>
-	readonly meta: Readonly<ConfigMeta>
+	readonly env: string
+	readonly loadedFiles: readonly string[]
+}
+
+function resolveYamlFile(dir: string, baseName: string): string | undefined {
+	const yamlPath = path.join(dir, `${baseName}.yaml`)
+	const ymlPath = path.join(dir, `${baseName}.yml`)
+	const hasYaml = pathExists(yamlPath)
+	const hasYml = pathExists(ymlPath)
+
+	if (hasYaml && hasYml) {
+		throw new ConfigLoadError(
+			'CONFLICTING_CONFIG_FILES',
+			`Conflicting config files found in "${dir}": both "${baseName}.yaml" and "${baseName}.yml" exist.`,
+			{ filePath: yamlPath },
+		)
+	}
+
+	if (hasYaml) {
+		return yamlPath
+	}
+	if (hasYml) {
+		return ymlPath
+	}
+	return undefined
 }
 
 function parseYamlFile(filePath: string): Record<string, unknown> {
@@ -122,13 +146,9 @@ export function loadBaseConfigInternal(options: InternalLoadOptions = {}): Inter
 		})
 	}
 
-	const meta: ConfigMeta = {
-		env: envName,
-		loadedFiles,
-	}
-
 	return {
 		data: deepFreeze(parsed.data),
-		meta: deepFreeze(meta),
+		env: envName,
+		loadedFiles: deepFreeze(loadedFiles),
 	}
 }

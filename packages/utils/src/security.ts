@@ -1,4 +1,4 @@
-import { isPlainObject } from './object.js'
+import { isPlainObject } from './internal/plain-object.js'
 
 export const DEFAULT_REDACT_KEYS = [
 	'password',

@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: testing env placeholder syntax
 import { describe, expect, it } from 'vitest'
 import { ConfigLoadError } from '../src/index.js'
-import { interpolateEnv, interpolateString } from '../src/utils/interpolate.js'
+import { interpolateEnv, interpolateString } from '../src/interpolate.js'
 
 describe('interpolateString & interpolateEnv', () => {
 	it('resolves whole-string undefined ${VAR} to undefined while embedded ones become empty string', () => {

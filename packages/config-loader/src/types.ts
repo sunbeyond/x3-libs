@@ -1,13 +1,5 @@
 export type { DeepReadonly } from '@x3-libs/utils/object'
 
-/**
- * Minimal metadata describing the resolved environment and loaded YAML files.
- */
-export interface ConfigMeta {
-	readonly env: string
-	readonly loadedFiles: readonly string[]
-}
-
 export type LogLevelConfig = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
 
 export type FileLogLevelConfig = 'info' | 'warn' | 'error' | 'debug'
@@ -42,33 +34,22 @@ export interface LoggerConfig {
 
 export interface AppConfig {
 	name: string
-	project?: string
-	env?: string
-	port?: number
-	debug?: boolean
-	version?: string
-}
-
-export interface BaseAppConfig extends AppConfig {
 	project: string
 	port: number
 	debug: boolean
+	env?: string
+	version?: string
 }
 
 export interface RedisConfig {
 	name?: string
 	host: string
 	port: number
-	db?: number
+	db: number
 	username?: string
-	password?: string
+	password: string
 	keyPrefix?: string
 	tls?: boolean | Record<string, unknown>
-}
-
-export interface BaseRedisConfig extends RedisConfig {
-	db: number
-	password: string
 }
 
 export interface PostgresConfig {
@@ -122,16 +103,16 @@ export interface KafkaConsumerConfig {
 	sasl?: KafkaSaslConfig
 }
 
-export interface FullKafkaConfig {
+export interface KafkaConfig {
 	producer: KafkaProducerConfig
 	consumer: KafkaConsumerConfig
 }
 
 export interface BaseConfig {
-	app: BaseAppConfig
+	app: AppConfig
 	logger: LoggerConfig
-	redis: BaseRedisConfig
-	'redis-replica': BaseRedisConfig
+	redis: RedisConfig
+	'redis-replica': RedisConfig
 	postgres: PostgresConfig
-	kafka: FullKafkaConfig
+	kafka: KafkaConfig
 }

@@ -74,6 +74,17 @@ export function findWorkspaceRoot(startDir: string = process.cwd()): string {
 	}
 }
 
+function findLastKnownGroupIndex(segments: readonly string[]): number {
+	for (let i = segments.length - 2; i >= 0; i -= 1) {
+		const groupCandidate = segments[i]
+		const nameCandidate = segments[i + 1]
+		if (groupCandidate !== undefined && nameCandidate !== undefined && KNOWN_GROUP_SET.has(groupCandidate)) {
+			return i
+		}
+	}
+	return -1
+}
+
 /**
  * Extracts `{ group, name }` from a service directory string such as `apps/sync` or `services/order`.
  */
@@ -91,11 +102,12 @@ export function parseServiceDir(serviceDir: string): ResolvedServiceIdentity | n
 		return null
 	}
 
-	for (let i = segments.length - 2; i >= 0; i -= 1) {
-		const groupCandidate = segments[i]
-		const nameCandidate = segments[i + 1]
-		if (groupCandidate !== undefined && nameCandidate !== undefined && KNOWN_GROUP_SET.has(groupCandidate)) {
-			return { group: groupCandidate, name: nameCandidate }
+	const matchIndex = findLastKnownGroupIndex(segments)
+	if (matchIndex !== -1) {
+		const group = segments[matchIndex]
+		const name = segments[matchIndex + 1]
+		if (group !== undefined && name !== undefined) {
+			return { group, name }
 		}
 	}
 
@@ -114,11 +126,12 @@ export function detectGroupAndName(cwd: string = process.cwd()): ResolvedService
 	const resolvedCwd = path.resolve(cwd)
 	const segments = resolvedCwd.split(/[/\\]+/).filter((segment) => segment.length > 0)
 
-	for (let i = segments.length - 2; i >= 0; i -= 1) {
-		const groupCandidate = segments[i]
-		const nameCandidate = segments[i + 1]
-		if (groupCandidate !== undefined && nameCandidate !== undefined && KNOWN_GROUP_SET.has(groupCandidate)) {
-			return { group: groupCandidate, name: nameCandidate }
+	const matchIndex = findLastKnownGroupIndex(segments)
+	if (matchIndex !== -1) {
+		const group = segments[matchIndex]
+		const name = segments[matchIndex + 1]
+		if (group !== undefined && name !== undefined) {
+			return { group, name }
 		}
 	}
 
@@ -152,12 +165,9 @@ export function detectServiceDir(cwd: string = process.cwd()): string | undefine
 	const relativeFromRoot = resolvedCwd.slice(parsed.root.length)
 	const segments = relativeFromRoot.split(/[/\\]+/).filter((segment) => segment.length > 0)
 
-	for (let i = segments.length - 2; i >= 0; i -= 1) {
-		const groupCandidate = segments[i]
-		const nameCandidate = segments[i + 1]
-		if (groupCandidate !== undefined && nameCandidate !== undefined && KNOWN_GROUP_SET.has(groupCandidate)) {
-			return path.join(parsed.root, ...segments.slice(0, i + 2))
-		}
+	const matchIndex = findLastKnownGroupIndex(segments)
+	if (matchIndex !== -1) {
+		return path.join(parsed.root, ...segments.slice(0, matchIndex + 2))
 	}
 
 	return undefined
