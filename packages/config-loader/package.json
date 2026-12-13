@@ -1,0 +1,51 @@
+{
+  "name": "@x3-libs/config-loader",
+  "version": "0.1.1",
+  "description": "Pure-ESM layered YAML configuration service with built-in defaults, env interpolation, and redaction for x3 microservices",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sunbeyond/x3-libs.git",
+    "directory": "packages/config-loader"
+  },
+  "keywords": [
+    "x3",
+    "config",
+    "config-loader",
+    "yaml",
+    "esm"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@x3-libs/utils": "workspace:^",
+    "yaml": "^2.8.1",
+    "zod": "^4.6.7"
+  }
+}
