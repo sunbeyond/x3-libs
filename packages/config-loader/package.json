@@ -1,6 +1,6 @@
 {
   "name": "@x3-libs/config-loader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pure-ESM layered YAML configuration service with built-in defaults, env interpolation, and redaction for x3 microservices",
   "type": "module",
   "sideEffects": false,

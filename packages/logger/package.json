@@ -1,6 +1,6 @@
 {
   "name": "@x3-libs/logger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "High-performance pure-ESM Winston logger and NestJS integration for x3 microservices",
   "type": "module",
   "sideEffects": false,

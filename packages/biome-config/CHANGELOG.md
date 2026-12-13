@@ -1,5 +1,11 @@
 # @x3-libs/biome-config
 
+## 0.6.0
+
+### Minor Changes
+
+- 68b751f: streamline code
+
 ## 0.5.0
 
 ### Minor Changes

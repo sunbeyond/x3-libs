@@ -1,6 +1,6 @@
 {
   "name": "@x3-libs/launcher",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unified bootstrap and process lifecycle orchestrator for headless NestJS and pure Node.js microservices",
   "type": "module",
   "sideEffects": false,
