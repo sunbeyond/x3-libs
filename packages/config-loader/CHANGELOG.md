@@ -1,5 +1,16 @@
 # @x3-libs/config-loader
 
+## 0.2.0
+
+### Minor Changes
+
+- 6543693: update all
+
+### Patch Changes
+
+- Updated dependencies [6543693]
+  - @x3-libs/utils@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

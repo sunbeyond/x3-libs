@@ -1,6 +1,6 @@
 {
   "name": "@x3-libs/utils",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared pure-ESM path, object, and security utilities for x3-libs packages and microservices",
   "type": "module",
   "sideEffects": false,

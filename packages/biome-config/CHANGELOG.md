@@ -1,5 +1,11 @@
 # @x3-libs/biome-config
 
+## 0.5.0
+
+### Minor Changes
+
+- 6543693: update all
+
 ## 0.4.0
 
 ### Minor Changes
